@@ -473,6 +473,18 @@
             text-decoration: line-through;
         }
 
+        /* ===== PAPAN SKOR LAPANGAN (tampilan hijau) ===== */
+        .papan-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+            padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; margin-bottom: 12px;
+        }
+        .papan-title { margin: 0; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; font-size: 16px; font-weight: 800; color: #0b1f4d; }
+        .papan-sub { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+        .seg-toggle { display: inline-flex; gap: 2px; padding: 3px; background: #f1f5f9; border-radius: 10px; }
+        .seg-toggle button { background: transparent; color: #64748b; padding: 6px 10px; font-size: 11.5px; border-radius: 8px; gap: 5px; }
+        .seg-toggle button.active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14); }
+        .seg-toggle svg { width: 13px; height: 13px; }
+
         .courts-grid {
             display: grid;
             /* Satu lapangan per baris pada desktop maupun mobile */
@@ -483,30 +495,36 @@
         }
 
         .court-card {
-            border: 1px solid #cbd5e1;
-            border-radius: 12px;
-            padding: 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
             width: 100%;
             min-width: 0;
             box-sizing: border-box;
             background: #ffffff;
-            border-top: 5px solid var(--secondary);
-            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
         }
-
-        .court-title {
-            font-weight: 800;
-            font-size: 15px;
-            margin-bottom: 4px;
-            text-align: center;
-            color: var(--primary);
+        .cc-head { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid #eef2f7; }
+        .cc-status {
+            padding: 5px 10px; border-radius: 8px; background: #e2e8f0; color: #475569;
+            font-size: 10.5px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap;
         }
+        .court-card[data-state="ready"] .cc-status { background: #ffedd5; color: #c2410c; }
+        .court-card[data-state="play"] .cc-status { background: #dcfce7; color: #15803d; }
+        .cc-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; color: #0b1f4d; }
+        .cc-kok-pill {
+            display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+            border: 1px solid #e2e8f0; border-radius: 9px; background: #fff;
+            font: 800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #0f172a;
+        }
+        .cc-kok-pill svg { width: 15px; height: 15px; color: #ea8a1a; }
+        .cc-body { padding: 14px; }
 
         .court-lock-btn {
             background: #f1f5f9;
             color: #475569;
             border: 1.5px solid #cbd5e1;
-            padding: 3px 10px;
+            padding: 5px 10px;
             font-size: 11px;
             border-radius: 8px;
             font-weight: 700;
@@ -516,11 +534,7 @@
             gap: 4px;
             transition: all 0.2s ease;
         }
-
-        .court-lock-btn:hover {
-            background: #e2e8f0;
-        }
-
+        .court-lock-btn:hover { background: #e2e8f0; }
         .court-lock-btn.locked {
             background: #fef2f2;
             color: #dc2626;
@@ -528,116 +542,114 @@
             box-shadow: 0 1px 3px rgba(220, 38, 38, 0.12);
         }
 
-        .live-timer-banner {
-            font-size: 12px;
-            font-weight: 700;
-            text-align: center;
-            color: #475569;
-            margin-bottom: 12px;
-            background: #f1f5f9;
-            padding: 6px;
-            border-radius: 8px;
+        .cc-board { background: #066549; border-radius: 14px; padding: 14px; color: #fff; }
+        .cc-top {
+            display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px;
+            grid-template-areas: "timer score kok";
         }
-
-        .match-setup {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 12px;
-            width: 100%;
+        .cc-timer {
+            grid-area: timer; justify-self: start; display: inline-flex; align-items: center; gap: 7px;
+            background: #0b1f4d; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 9px; padding: 7px 10px;
+            font: 800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #fff; white-space: nowrap;
         }
-
-        .team-col {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            min-width: 0;
-            width: 100%;
+        .cc-timer svg { width: 14px; height: 14px; color: #fbbf24; }
+        .cc-timer .tc-state { font-size: 10.5px; letter-spacing: 0.5px; color: #fbbf24; }
+        .cc-timer.running .tc-state, .cc-timer.running svg { color: #86efac; }
+        .cc-score {
+            grid-area: score; display: flex; align-items: center; gap: 6px;
+            background: #054c37; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 4px 12px;
         }
-
-        .team-col select {
-            display: block;
-            width: 100%;
-            min-width: 0;
-            max-width: 100%;
-            box-sizing: border-box;
-            padding: 9px 10px;
-            font-size: 14px;
-            line-height: 1.4;
-            font-weight: 600;
+        .cc-score .sep { color: rgba(255, 255, 255, 0.45); font-weight: 900; font-size: 20px; }
+        .cc-board .cc-score input {
+            width: 52px; height: 46px; padding: 0; border: none; border-radius: 6px; background: transparent; color: #fff;
+            font: 800 30px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: center;
+            -moz-appearance: textfield; appearance: textfield; box-shadow: none;
         }
-
-        .vs-center {
-            font-weight: 900;
-            font-size: 14px;
-            color: #94a3b8;
-            padding: 0 4px;
-            text-align: center;
+        .cc-board .cc-score input::placeholder { color: rgba(255, 255, 255, 0.9); }
+        .cc-board .cc-score input:focus { background: rgba(255, 255, 255, 0.12); box-shadow: none; }
+        .cc-board .cc-score input:disabled { opacity: 1; -webkit-text-fill-color: #fff; }
+        .cc-score input::-webkit-outer-spin-button, .cc-score input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .cc-kok {
+            grid-area: kok; justify-self: end; display: inline-flex; align-items: center; gap: 4px;
+            background: #054c37; border-radius: 9px; padding: 4px;
         }
-
-        @media (max-width: 600px) {
-            .court-card { padding: 12px; }
-            .court-title { font-size: 14px; }
-            .court-lock-btn { padding: 6px 9px; font-size: 11px; }
-            .match-setup {
-                grid-template-columns: minmax(0, 1fr);
-                gap: 10px;
-            }
-            .team-col { gap: 8px; }
-            .team-col select {
-                font-size: 16px;
-                padding: 10px;
-                min-height: 42px;
-            }
-            .vs-center { padding: 0; }
-            .team-col input { min-height: 42px; font-size: 16px; }
-            .timer-btn-group { gap: 6px; }
-            .timer-btn-group button { min-height: 40px; }
+        .cc-kok .kk-label { padding: 0 6px; font: 800 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+        .cc-kok button {
+            width: 26px; height: 26px; padding: 0; border-radius: 7px; background: rgba(255, 255, 255, 0.16);
+            color: #fff; font-size: 16px; line-height: 1;
         }
-
-        @media (max-width: 360px) {
-            .courts-grid { gap: 10px; }
-            .court-card { padding: 9px; }
-            .court-title { font-size: 13px; }
-            .court-lock-btn { padding: 5px 7px; font-size: 10px; }
-            .team-col select { font-size: 15px; padding: 9px 7px; }
-            .timer-btn-group { gap: 4px; }
-            .timer-btn-group button { font-size: 11px; padding: 8px 4px; }
+        .cc-kok button:disabled { opacity: 0.35; cursor: not-allowed; }
+        .cc-divider { border-top: 2px dashed rgba(255, 255, 255, 0.7); margin: 12px 0; }
+        .cc-teams { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+        .cc-team {
+            display: flex; flex-direction: column; gap: 4px; min-width: 0;
+            background: #217a5c; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 10px; padding: 8px 6px;
         }
-
-        .team-col input {
-            padding: 6px;
-            text-align: center;
-            font-size: 14px;
-            font-weight: 800;
-            width: 100%;
+        .cc-team select {
+            display: block; width: 100%; min-width: 0; padding: 9px 22px 9px 8px;
+            background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 7px center;
+            border: none; border-radius: 8px; color: #fff; font-size: 13.5px; font-weight: 700; line-height: 1.3;
+            text-align: center; text-align-last: center; -webkit-appearance: none; appearance: none;
+            text-overflow: ellipsis; box-shadow: none;
         }
-
-        .vs-center {
-            font-weight: 900;
-            font-size: 13px;
-            color: #94a3b8;
-            padding: 0 4px;
-        }
+        .cc-team select:hover:not(:disabled) { background-color: rgba(255, 255, 255, 0.1); }
+        .cc-team select:focus { background-color: rgba(255, 255, 255, 0.14); box-shadow: none; }
+        .cc-team select:disabled { opacity: 1; -webkit-text-fill-color: #fff; background-image: none; padding-right: 8px; }
+        .cc-team select option { color: #0f172a; background: #ffffff; }
 
         .timer-btn-group {
             display: grid;
             grid-template-columns: 1.1fr 1fr 1fr;
-            gap: 6px;
+            gap: 8px;
             margin-top: 12px;
         }
-
-        .timer-btn-group button {
-            font-size: 11px;
-            padding: 8px 4px;
-            font-weight: 700;
-            border-radius: 8px;
-        }
-
+        .timer-btn-group button { font-size: 12px; padding: 10px 6px; font-weight: 700; border-radius: 10px; }
         .btn-start-match { background-color: var(--success); }
         .btn-finish-match { background-color: var(--primary); }
         .btn-finish-match:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-auto-draft { background-color: #fbbf24; color: #1f2937; }
+
+        @media (max-width: 520px) {
+            .cc-head { padding: 10px 12px; gap: 8px; }
+            .cc-name { font-size: 14px; }
+            .cc-body { padding: 10px; }
+            .cc-board { padding: 12px; }
+            .cc-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "score score" "timer kok"; }
+            .cc-score { justify-self: center; }
+            .cc-teams { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+            .cc-team select { font-size: 16px; min-height: 42px; }
+            .timer-btn-group { gap: 6px; }
+            .timer-btn-group button { min-height: 40px; }
+        }
+        @media (max-width: 360px) {
+            .courts-grid { gap: 10px; }
+            .court-lock-btn { padding: 5px 7px; font-size: 10px; }
+            .timer-btn-group { gap: 4px; }
+            .timer-btn-group button { font-size: 11px; padding: 8px 4px; }
+        }
+
+        /* ===== ANTREAN PRIORITAS PEMAIN ===== */
+        .antrean { margin-top: 14px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; overflow: hidden; }
+        .antrean-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #eef2f7; }
+        .antrean-head svg.aq-ic { width: 17px; height: 17px; color: #475569; flex-shrink: 0; }
+        .antrean-title { font-size: 14px; font-weight: 800; color: #0b1f4d; }
+        .antrean-count { font-size: 12.5px; font-weight: 600; color: #64748b; }
+        .antrean-toggle { margin-left: auto; background: transparent; color: #475569; padding: 4px 6px; font-size: 12px; font-weight: 600; gap: 6px; }
+        .antrean-toggle svg { width: 15px; height: 15px; transition: transform 0.2s ease; }
+        .antrean-toggle.collapsed svg { transform: rotate(180deg); }
+        .antrean-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+        .aq-item {
+            display: flex; align-items: baseline; gap: 6px; padding: 10px 14px; min-width: 0;
+            border-bottom: 1px solid #f1f5f9; font-size: 13px;
+        }
+        .aq-no { color: #94a3b8; font: 600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width: 22px; }
+        .aq-name { font-weight: 800; color: #0f172a; text-transform: uppercase; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .aq-score { color: #94a3b8; font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        .aq-meta { margin-left: auto; color: #64748b; font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+        .antrean-empty { padding: 18px 14px; text-align: center; color: #94a3b8; font-size: 12.5px; font-weight: 600; }
+        @media (max-width: 600px) {
+            .antrean-list { grid-template-columns: minmax(0, 1fr); }
+        }
 
         .badge-tunggu {
             display: inline-flex;
@@ -1716,8 +1728,28 @@
                 </div>
             </div>
 
+            <!-- Header Papan Skor + urutan tampilan lapangan -->
+            <div class="papan-head">
+                <div>
+                    <h3 class="papan-title">Papan Skor Pertandingan</h3>
+                    <div class="papan-sub" id="papan-sub">- Lapangan aktif · - pemain menunggu</div>
+                </div>
+                <div class="seg-toggle" role="group" aria-label="Urutan lapangan">
+                    <button type="button" id="ord-antrian" onclick="setUrutanLapangan('antrian')" title="Lapangan kosong / siap diisi tampil paling atas, lalu yang paling lama bermain">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
+                        Urutan Antrian
+                    </button>
+                    <button type="button" id="ord-nomor" onclick="setUrutanLapangan('nomor')" title="Urutkan berdasarkan nomor lapangan">No. Lapangan</button>
+                </div>
+            </div>
+
             <!-- Grid Lapangan Aktif -->
             <div class="courts-grid" id="courts-container">
+                <!-- Injected via JavaScript -->
+            </div>
+
+            <!-- Antrean pemain yang menunggu lapangan -->
+            <div class="antrean" id="antrean-panel">
                 <!-- Injected via JavaScript -->
             </div>
         </div>
@@ -2416,6 +2448,9 @@
     let savedTimersState = safeJSON('mabar_timers', {});
     let savedCourtsSetup = safeJSON('mabar_court_setups', {});
     let courtTimers = {};
+    // Tampilan papan skor: urutan kartu lapangan ('nomor' / 'antrian') dan antrean pemain (ringkas / lengkap)
+    let urutanLapangan = (function () { try { return localStorage.getItem('mabar_court_order') === 'antrian' ? 'antrian' : 'nomor'; } catch (e) { return 'nomor'; } })();
+    let antreanExpanded = false;
 
     let gradingRules = safeJSON('mabar_rules', {
         A: { min: 8.5, max: 10.0 }, B: { min: 7.0, max: 8.4 },
@@ -3206,6 +3241,7 @@
     }
 
     function updatePlayerTable() {
+        if (typeof perbaruiPapanLapangan === 'function') perbaruiPapanLapangan();
         const tbody = document.getElementById('player-table-body');
         const sortedNames = Object.keys(playersData).filter(name => playersData[name].inMabar !== false).sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
         document.getElementById('total-players').innerText = sortedNames.length;
@@ -3279,7 +3315,217 @@
                 });
             }
         }
+        if (typeof perbaruiPapanLapangan === 'function') perbaruiPapanLapangan();
     }
+
+    // ============================================================
+    // PAPAN SKOR LAPANGAN: kok, status kartu, urutan, dan antrean pemain
+    // ============================================================
+    const ICON_KOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/></svg>';
+    const ICON_JAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    const ICON_ANTREAN = '<svg class="aq-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+    const ICON_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>';
+    const ANTREAN_RINGKAS = 6;
+
+    // Jumlah kok yang dipakai di lapangan (default 1, maksimal 99). Tersimpan di savedCourtsSetup sehingga ikut sinkron.
+    function getKok(courtNum) {
+        const setup = savedCourtsSetup && savedCourtsSetup[courtNum];
+        const n = setup ? Math.floor(Number(setup.kok)) : NaN;
+        return (n >= 1) ? Math.min(99, n) : 1;
+    }
+
+    function ubahKok(courtNum, delta) {
+        if (newtonCurrentRole !== 'admin') { showMsg('Hanya Admin yang dapat mengatur pemain dan pertandingan.'); return; }
+        if (!savedCourtsSetup[courtNum]) savedCourtsSetup[courtNum] = {};
+        savedCourtsSetup[courtNum].kok = Math.max(1, Math.min(99, getKok(courtNum) + delta));
+        saveDataLocally();
+        perbaruiPapanLapangan();
+    }
+
+    function formatMMSS(ms) {
+        const t = Math.max(0, Math.floor(ms / 1000));
+        return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+    }
+
+    // Chip waktu di papan: SIAGA 00:00 saat belum jalan, MAIN mm:ss saat timer berjalan.
+    function setTimerChip(courtNum) {
+        const el = document.getElementById(`c${courtNum}-timer-label`);
+        if (!el) return;
+        const stateEl = el.querySelector('.tc-state');
+        const timeEl = el.querySelector('.tc-time');
+        if (!stateEl || !timeEl) return;
+        const st = courtTimers[courtNum] && courtTimers[courtNum].startTime;
+        if (st) {
+            stateEl.textContent = 'MAIN';
+            timeEl.textContent = formatMMSS(new Date() - st);
+            el.classList.add('running');
+        } else {
+            stateEl.textContent = 'SIAGA';
+            timeEl.textContent = '00:00';
+            el.classList.remove('running');
+        }
+    }
+
+    function setUrutanLapangan(mode) {
+        urutanLapangan = (mode === 'antrian') ? 'antrian' : 'nomor';
+        try { localStorage.setItem('mabar_court_order', urutanLapangan); } catch (e) {}
+        perbaruiPapanLapangan();
+    }
+
+    // Status kartu lapangan: wait (belum ada pemain), ready (pemain sudah di-set, belum Mulai), play (timer berjalan).
+    function statusKartuLapangan(courtNum) {
+        if (courtTimers[courtNum] && courtTimers[courtNum].startTime) return 'play';
+        const terisi = ['a1', 'a2', 'b1', 'b2'].some(pos => {
+            const el = document.getElementById(`c${courtNum}-${pos}`);
+            let v = el ? el.value : '';
+            if (!v && savedCourtsSetup && savedCourtsSetup[courtNum] && savedCourtsSetup[courtNum][pos]) v = savedCourtsSetup[courtNum][pos];
+            return !!v;
+        });
+        return terisi ? 'ready' : 'wait';
+    }
+
+    // Memperbarui bagian tampilan yang diturunkan dari data (status, kok, urutan kartu, ringkasan, antrean).
+    // Hanya menyentuh teks/kelas/urutan; dropdown dan input tidak dibongkar sehingga klik tidak hilang.
+    function perbaruiPapanLapangan() {
+        const container = document.getElementById('courts-container');
+        if (!container) return;
+        const isMember = newtonCurrentRole === 'member';
+        const LABEL = { wait: 'Menunggu', ready: 'Siap Main', play: 'Main' };
+        const info = [];
+
+        for (let i = 1; i <= totalCourtsActive; i++) {
+            const card = document.getElementById(`court-${i}`);
+            if (!card) continue;
+            const state = statusKartuLapangan(i);
+            card.dataset.state = state;
+            const statusEl = document.getElementById(`c${i}-status`);
+            if (statusEl && statusEl.textContent !== LABEL[state]) statusEl.textContent = LABEL[state];
+
+            const kok = getKok(i);
+            const n1 = document.getElementById(`c${i}-kok-n`);
+            const n2 = document.getElementById(`c${i}-kok-pill-n`);
+            if (n1 && n1.textContent !== String(kok)) n1.textContent = kok;
+            if (n2 && n2.textContent !== String(kok)) n2.textContent = kok;
+            const minBtn = document.getElementById(`c${i}-kok-min`);
+            const plusBtn = document.getElementById(`c${i}-kok-plus`);
+            if (minBtn) minBtn.disabled = isMember || kok <= 1;
+            if (plusBtn) plusBtn.disabled = isMember || kok >= 99;
+
+            const st = courtTimers[i] && courtTimers[i].startTime;
+            info.push({ i, state, start: st ? new Date(st).getTime() : 0 });
+        }
+
+        // Urutan kartu memakai CSS order, jadi elemen tidak dipindah / dibuat ulang.
+        if (urutanLapangan === 'antrian') {
+            const rank = { wait: 0, ready: 1, play: 2 };
+            const sorted = info.slice().sort((a, b) =>
+                (rank[a.state] - rank[b.state]) || (a.state === 'play' ? (a.start - b.start) : 0) || (a.i - b.i));
+            sorted.forEach((x, idx) => { const c = document.getElementById(`court-${x.i}`); if (c) c.style.order = idx; });
+        } else {
+            info.forEach(x => { const c = document.getElementById(`court-${x.i}`); if (c) c.style.order = x.i; });
+        }
+
+        const bAntrian = document.getElementById('ord-antrian');
+        const bNomor = document.getElementById('ord-nomor');
+        if (bAntrian) bAntrian.classList.toggle('active', urutanLapangan === 'antrian');
+        if (bNomor) bNomor.classList.toggle('active', urutanLapangan !== 'antrian');
+
+        renderAntreanPemain();
+    }
+
+    // Pemain yang menunggu lapangan: sudah absen datang, belum pulang, dan belum di-set di lapangan mana pun.
+    // Prioritas: MP paling sedikit dulu, lalu yang paling lama menunggu.
+    function hitungDaftarAntrean() {
+        if (typeof playersData !== 'object' || !playersData) return [];
+        const status = getStatusLapanganPemain();
+        const now = Date.now();
+
+        const terakhirMain = {};
+        for (let i = 0; i < matchesHistory.length; i++) {
+            const m = matchesHistory[i];
+            const t = new Date(m.playedAt || m.dateISO || m.createdAt || m.date || '');
+            if (isNaN(t.getTime())) continue;
+            const pA = m.playersA || (m.teamA ? String(m.teamA).split(' / ').map(x => x.trim()) : []);
+            const pB = m.playersB || (m.teamB ? String(m.teamB).split(' / ').map(x => x.trim()) : []);
+            [...pA, ...pB].forEach(n => { if (!terakhirMain[n] || t > terakhirMain[n]) terakhirMain[n] = t; });
+        }
+
+        const daftar = [];
+        Object.keys(playersData).forEach(name => {
+            const p = playersData[name];
+            if (!p || p.inMabar === false || !pemainBisaDipilih(name)) return;
+            if (status.main.has(name) || status.next.has(name)) return;
+
+            let absen = p.checkInAt ? new Date(p.checkInAt) : null;
+            if (!absen || isNaN(absen.getTime())) {
+                const mm = String(p.checkInTime).match(/(\d{1,2})[.:](\d{2})/);
+                const t = waktuWIB(new Date());
+                absen = new Date(Date.UTC(t.tahun, t.bulan - 1, t.tanggal, (mm ? parseInt(mm[1], 10) : 0) - 7, mm ? parseInt(mm[2], 10) : 0, 0, 0));
+            }
+            let sejak = absen;
+            if (terakhirMain[name] && terakhirMain[name] > sejak) sejak = terakhirMain[name];
+
+            daftar.push({
+                name,
+                score: Number(p.score) || 0,
+                mp: Number(p.mp) || 0,
+                menit: Math.max(0, Math.floor((now - sejak.getTime()) / 60000))
+            });
+        });
+
+        daftar.sort((a, b) => (a.mp - b.mp) || (b.menit - a.menit) || a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
+        return daftar;
+    }
+
+    function formatMenitTunggu(m) {
+        return m < 60 ? `${m}m` : `${Math.floor(m / 60)}j ${m % 60}m`;
+    }
+
+    function toggleAntrean() {
+        antreanExpanded = !antreanExpanded;
+        renderAntreanPemain();
+    }
+
+    function renderAntreanPemain() {
+        const panel = document.getElementById('antrean-panel');
+        if (!panel) return;
+        const daftar = hitungDaftarAntrean();
+        const total = daftar.length;
+        const bisaLipat = total > ANTREAN_RINGKAS;
+        const tampil = (antreanExpanded || !bisaLipat) ? daftar : daftar.slice(0, ANTREAN_RINGKAS);
+
+        const sub = document.getElementById('papan-sub');
+        if (sub) sub.textContent = `${totalCourtsActive} Lapangan aktif · ${total} pemain menunggu`;
+
+        const toggle = bisaLipat
+            ? `<button type="button" class="antrean-toggle ${antreanExpanded ? '' : 'collapsed'}" onclick="toggleAntrean()">${antreanExpanded ? 'Ringkas' : `Lihat semua (${total})`}${ICON_CHEVRON}</button>`
+            : '';
+
+        const isi = total === 0
+            ? '<div class="antrean-empty">Belum ada pemain yang menunggu. Pemain yang sudah absen datang dan belum di-set di lapangan akan muncul di sini.</div>'
+            : `<div class="antrean-list">${tampil.map((p, idx) => `
+                <div class="aq-item" title="Menunggu ${formatMenitTunggu(p.menit)} · sudah main ${p.mp}x">
+                    <span class="aq-no">${idx + 1}.</span>
+                    <span class="aq-name">${escapeHTMLKlasemen(p.name)}</span>
+                    <span class="aq-score">${p.score.toFixed(1)}</span>
+                    <span class="aq-meta">${formatMenitTunggu(p.menit)} · MP ${p.mp}</span>
+                </div>`).join('')}</div>`;
+
+        const html = `
+            <div class="antrean-head">
+                ${ICON_ANTREAN}
+                <span class="antrean-title">Antrean Prioritas Pemain</span>
+                <span class="antrean-count">· ${total} menunggu</span>
+                ${toggle}
+            </div>
+            ${isi}`;
+        if (panel.dataset.lastHtml === html) return; // isi sama: biarkan tombol tetap utuh
+        panel.dataset.lastHtml = html;
+        panel.innerHTML = html;
+    }
+
+    // Waktu tunggu di antrean berjalan terus: segarkan tiap 30 detik.
+    setInterval(perbaruiPapanLapangan, 30000);
 
     function tambahLapanganBaru() {
         if (newtonCurrentRole !== 'admin') { showMsg('Hanya Admin yang dapat mengatur pemain dan pertandingan.'); return; }
@@ -3314,38 +3560,54 @@
 
         for (let i = 1; i <= totalCourtsActive; i++) {
             container.innerHTML += `
-                <div class="court-card" id="court-${i}">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                        <span class="court-title" style="margin-bottom:0;">LAPANGAN ${i}</span>
+                <div class="court-card" id="court-${i}" data-state="wait">
+                    <div class="cc-head">
+                        <span class="cc-status" id="c${i}-status">Menunggu</span>
+                        <span class="cc-name">LAPANGAN ${i}</span>
+                        <span class="cc-kok-pill" title="Jumlah kok yang dipakai di lapangan ini">${ICON_KOK}<b id="c${i}-kok-pill-n">1</b></span>
                         <button id="c${i}-lock-btn" class="court-lock-btn" onclick="toggleCourtLock(${i})" title="Kunci / Buka Pilihan Pemain">
                             🔓 Kunci
                         </button>
                     </div>
-                    <div class="live-timer-banner" id="c${i}-timer-label">Status: Belum Mulai</div>
-                    
-                    <div class="match-setup">
-                        <div class="team-col">
-                            <select id="c${i}-a1" onchange="onCourtPlayerChange(${i})"><option value="">Pilih Pemain</option></select>
-                            <select id="c${i}-a2" onchange="onCourtPlayerChange(${i})"><option value="">Pilih Pemain</option></select>
-                            <input type="number" id="c${i}-scoreA" placeholder="Skor" min="0" oninput="onCourtScoreChange(${i})">
+                    <div class="cc-body">
+                        <div class="cc-board">
+                            <div class="cc-top">
+                                <div class="cc-timer" id="c${i}-timer-label">${ICON_JAM}<span class="tc-state">SIAGA</span><span class="tc-time">00:00</span></div>
+                                <div class="cc-score">
+                                    <input type="number" id="c${i}-scoreA" placeholder="0" min="0" inputmode="numeric" aria-label="Skor Tim A" oninput="onCourtScoreChange(${i})">
+                                    <span class="sep">:</span>
+                                    <input type="number" id="c${i}-scoreB" placeholder="0" min="0" inputmode="numeric" aria-label="Skor Tim B" oninput="onCourtScoreChange(${i})">
+                                </div>
+                                <div class="cc-kok">
+                                    <button type="button" id="c${i}-kok-min" onclick="ubahKok(${i}, -1)" title="Kurangi kok" aria-label="Kurangi kok">−</button>
+                                    <span class="kk-label">Cock: <b id="c${i}-kok-n">1</b></span>
+                                    <button type="button" id="c${i}-kok-plus" onclick="ubahKok(${i}, 1)" title="Tambah kok" aria-label="Tambah kok">+</button>
+                                </div>
+                            </div>
+                            <div class="cc-divider"></div>
+                            <div class="cc-teams">
+                                <div class="cc-team">
+                                    <select id="c${i}-a1" onchange="onCourtPlayerChange(${i})"><option value="">Menunggu Pemain</option></select>
+                                    <select id="c${i}-a2" onchange="onCourtPlayerChange(${i})"><option value="">Menunggu Pemain</option></select>
+                                </div>
+                                <div class="cc-team">
+                                    <select id="c${i}-b1" onchange="onCourtPlayerChange(${i})"><option value="">Menunggu Pemain</option></select>
+                                    <select id="c${i}-b2" onchange="onCourtPlayerChange(${i})"><option value="">Menunggu Pemain</option></select>
+                                </div>
+                            </div>
                         </div>
-                        <div class="vs-center">VS</div>
-                        <div class="team-col">
-                            <select id="c${i}-b1" onchange="onCourtPlayerChange(${i})"><option value="">Pilih Pemain</option></select>
-                            <select id="c${i}-b2" onchange="onCourtPlayerChange(${i})"><option value="">Pilih Pemain</option></select>
-                            <input type="number" id="c${i}-scoreB" placeholder="Skor" min="0" oninput="onCourtScoreChange(${i})">
+
+                        <div class="timer-btn-group">
+                            <button id="c${i}-auto-btn" class="btn-auto-draft" onclick="autoDraft(${i})">🎲 Auto Draft</button>
+                            <button id="c${i}-start-btn" class="btn-start-match" onclick="toggleCourtTimer(${i})">⏱️ Mulai</button>
+                            <button id="c${i}-finish-btn" class="btn-finish-match" onclick="saveCourtMatch(${i})" disabled>💾 Simpan</button>
                         </div>
-                    </div>
-                    
-                    <div class="timer-btn-group">
-                        <button id="c${i}-auto-btn" class="btn-start-match" onclick="autoDraft(${i})" style="background-color: var(--warning); color: black;">🎲 Auto Draft</button>
-                        <button id="c${i}-start-btn" class="btn-start-match" onclick="toggleCourtTimer(${i})">⏱️ Mulai</button>
-                        <button id="c${i}-finish-btn" class="btn-finish-match" onclick="saveCourtMatch(${i})" disabled>💾 Simpan</button>
                     </div>
                 </div>
             `;
         }
         aturKontrolLapanganUntukRole();
+        perbaruiPapanLapangan();
     }
 
     // Menyamakan tampilan lapangan dengan data terbaru TANPA membuat ulang kartu lapangan.
@@ -3361,7 +3623,7 @@
             const label = document.getElementById(`c${i}-timer-label`);
             const startBtn = document.getElementById(`c${i}-start-btn`);
             const finishBtn = document.getElementById(`c${i}-finish-btn`);
-            if (label) label.innerHTML = 'Status: Belum Mulai';
+            if (label) setTimerChip(i);
             if (startBtn) { startBtn.innerHTML = '⏱️ Mulai'; startBtn.style.backgroundColor = ''; }
             if (finishBtn) finishBtn.disabled = true;
 
@@ -3371,7 +3633,7 @@
                 if (!el) return;
                 const val = setup[pos] || '';
                 if (el.value === val) return; // sudah sesuai: jangan disentuh
-                el.innerHTML = `<option value="">Pilih Pemain</option>` + (val ? `<option value="${val}">${val}</option>` : '');
+                el.innerHTML = `<option value="">Menunggu Pemain</option>` + (val ? `<option value="${val}">${val}</option>` : '');
                 el.value = val;
                 delete el.dataset.optHtml;
             });
@@ -3491,7 +3753,7 @@
                     myValue = savedCourtsSetup[i][p];
                 }
 
-                let html = `<option value="">Pilih Pemain</option>`;
+                let html = `<option value="">Menunggu Pemain</option>`;
                 
                 sortedNames.forEach(name => {
                     const stats = playersData[name];
@@ -3600,7 +3862,7 @@
             delete savedTimersState[courtNum];
             saveDataLocally();
             
-            document.getElementById(`c${courtNum}-timer-label`).innerHTML = `Status: Belum Mulai`;
+            setTimerChip(courtNum);
             const btn = document.getElementById(`c${courtNum}-start-btn`);
             btn.innerHTML = `⏱️ Mulai`;
             btn.style.backgroundColor = 'var(--success)';
@@ -3630,11 +3892,7 @@
         if (courtTimers[courtNum].intervalId) { clearInterval(courtTimers[courtNum].intervalId); }
         const tick = () => {
             if (!courtTimers[courtNum] || !courtTimers[courtNum].startTime) return;
-            const diffMs = new Date() - courtTimers[courtNum].startTime;
-            const m = Math.floor(diffMs / 60000);
-            const s = Math.floor((diffMs / 1000) % 60);
-            const label = document.getElementById(`c${courtNum}-timer-label`);
-            if (label) label.innerHTML = `🟢 Main: <strong>${m}m ${s}s</strong>`;
+            setTimerChip(courtNum);
         };
         tick();
         courtTimers[courtNum].intervalId = setInterval(tick, 1000);
@@ -3690,14 +3948,15 @@
             playersA: pA,
             playersB: pB,
             scoreA: parseInt(sA),
-            scoreB: parseInt(sB)
+            scoreB: parseInt(sB),
+            kok: getKok(courtNum)
         });
 
         if(courtTimers[courtNum].intervalId) clearInterval(courtTimers[courtNum].intervalId);
         courtTimers[courtNum] = { startTime: null, intervalId: null };
         delete savedTimersState[courtNum];
 
-        document.getElementById(`c${courtNum}-timer-label`).innerHTML = "Status: Selesai";
+        setTimerChip(courtNum);
         const btn = document.getElementById(`c${courtNum}-start-btn`);
         btn.innerHTML = `⏱️ Mulai`;
         btn.style.backgroundColor = 'var(--success)';
@@ -4291,9 +4550,10 @@
             [...pa, ...pb].forEach(n => pemain.add(n));
             if (match.court !== undefined && match.court !== null && match.court !== '') lapangan.add(match.court);
         });
+        const totalKok = items.reduce((t, { match }) => t + (Number(match.kok) || 0), 0);
         if (summary) {
             summary.style.display = '';
-            summary.textContent = items.length + ' match • ' + pemain.size + ' pemain' + (lapangan.size ? ' • ' + lapangan.size + ' lapangan' : '');
+            summary.textContent = items.length + ' match • ' + pemain.size + ' pemain' + (lapangan.size ? ' • ' + lapangan.size + ' lapangan' : '') + (totalKok ? ' • ' + totalKok + ' kok' : '');
         }
 
         const isAdmin = newtonCurrentRole === 'admin';
@@ -4313,6 +4573,7 @@
                         <span class="hi-chip">Lap ${escapeHTMLKlasemen(match.court ?? '-')}</span>
                         <span class="hi-time">${escapeHTMLKlasemen(match.time || '-')}</span>
                         <span class="hi-time">${escapeHTMLKlasemen(match.duration || '-')}</span>
+                        ${match.kok ? `<span class="hi-time" title="Kok dipakai">🪶 ${Number(match.kok) || 0}</span>` : ''}
                     </div>
                     <div class="hi-body">
                         <div class="hi-team ${!seri && aMenang ? 'hi-win' : ''}"><span>${escapeHTMLKlasemen(match.teamA || '-')}</span><b>${a}</b></div>
