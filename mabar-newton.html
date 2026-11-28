@@ -4343,7 +4343,7 @@
     function perbaruiPillLive() {
         const el = document.getElementById('mb-live');
         if (!el) return;
-        let state = '', teks = 'Live Sync';
+        let state = '', teks = 'Online';
         let tertunda = false;
         try { tertunda = localStorage.getItem('mabar_pending_sync') === '1'; } catch (e) {}
         if (!navigator.onLine) { state = 'offline'; teks = 'Offline'; }
