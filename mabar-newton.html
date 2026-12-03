@@ -547,7 +547,7 @@
 
         .kls-scroll { overflow: auto; max-height: calc(100vh - 330px); min-height: 160px; -webkit-overflow-scrolling: touch; }
         @media (max-width: 1099px) { .kls-scroll { max-height: 70vh; } }
-        .kls-table { width: 100%; min-width: 700px; border-collapse: collapse; font-size: 12.5px; }
+        .kls-table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 12.5px; }
         .kls-table th { position: sticky; top: 0; z-index: 2; background: #f8fafc; color: #475569; font-size: 11px; font-weight: 800; text-align: center; padding: 10px 6px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
         .kls-table th.l, .kls-table td.l { text-align: left; }
         .kls-table td { padding: 9px 6px; text-align: center; border-bottom: 1px solid #f1f5f9; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #334155; }
@@ -622,7 +622,13 @@
             font-size: 8px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap;
         }
         .court-card[data-state="ready"] .cc-status { background: #ffedd5; color: #c2410c; }
-        .court-card[data-state="play"] .cc-status { background: #dcfce7; color: #15803d; }
+        .court-card[data-state="play"] .cc-status { background: #dcfce7; color: #15803d; display: inline-flex; align-items: center; gap: 5px; animation: ccStatusKedip 1s ease-in-out infinite; }
+        .court-card[data-state="play"] .cc-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #16a34a; flex: none; }
+        @keyframes ccStatusKedip {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(22, 163, 74, .55); }
+            50% { opacity: .35; box-shadow: 0 0 0 5px rgba(22, 163, 74, 0); }
+        }
+        @media (prefers-reduced-motion: reduce) { .court-card[data-state="play"] .cc-status { animation: none; } }
         .cc-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; color: #0b1f4d; }
         .cc-kok-pill {
             display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
@@ -1769,7 +1775,7 @@
                     <div class="kls-head">
                         <div>
                             <h3 class="kls-title">Klasemen Mabar NEWTON</h3>
-                            <div class="kls-sub">Hari ini · Urutan: Poin → Selisih Poin (SP) → Menang (M) → Nama</div>
+                            <div class="kls-sub">Hari ini · Urutan: Poin → Selisih Poin (SP) → Menang → Nama</div>
                         </div>
                         <span class="kls-count" id="kls-count">0 Pemain</span>
                     </div>
@@ -4362,13 +4368,13 @@
 
         // --- Header tabel (kolom S hanya muncul bila ada hasil seri) ---
         const thead = document.getElementById('kls-thead');
-        const kolom = adaSeri ? 13 : 12;
+        const kolom = 10;
         if (thead) {
             const th = `<tr>
                 <th>#</th><th class="l">Pemain</th><th title="Jam absen datang">Hadir</th>
-                <th title="Match Played (jumlah main)">MP</th><th title="Menang">M</th>${adaSeri ? '<th title="Seri">S</th>' : ''}<th title="Kalah">K</th>
+                <th title="Match Played (jumlah main)">MP</th><th title="5 pertandingan terakhir: M = Menang, S = Seri, K = Kalah">5 Laga</th>
                 <th title="Poin Masuk (total poin yang dicetak)">PM</th><th title="Poin Kebobolan (total poin lawan)">PK</th><th title="Selisih Poin (PM - PK)">SP</th>
-                <th class="poin" title="Poin klasemen: menang 2, seri 1, kalah 0">Poin</th><th title="Rata-rata durasi per match (menit:detik)">Rata2</th><th>5 Laga</th></tr>`;
+                <th class="poin" title="Poin klasemen: menang 2, seri 1, kalah 0">Poin</th><th title="Rata-rata durasi per match (menit:detik)">Rata2</th></tr>`;
             if (thead.dataset.lastHtml !== th) { thead.dataset.lastHtml = th; thead.innerHTML = th; }
         }
 
@@ -4397,14 +4403,12 @@
                     <td class="l"><div class="kl-nama">${esc(r.name)}</div>${grd}</td>
                     <td>${hadirCell}</td>
                     <td>${r.played}</td>
-                    <td class="kl-m">${r.wins}</td>${adaSeri ? `<td class="kl-s">${r.draws}</td>` : ''}
-                    <td class="kl-k">${r.losses}</td>
+                    <td>${form ? `<span class="kls-form">${form}</span>` : '<span style="color:#cbd5e1;">-</span>'}</td>
                     <td>${sudahMain ? r.pf : '-'}</td>
                     <td>${sudahMain ? r.pa : '-'}</td>
                     <td class="${spKelas}">${spTeks}</td>
                     <td class="poin">${sudahMain ? r.poin : '-'}</td>
                     <td>${r.durN > 0 ? formatMenitDetik(r.durTotal / r.durN) : '-'}</td>
-                    <td>${form ? `<span class="kls-form">${form}</span>` : '<span style="color:#cbd5e1;">-</span>'}</td>
                 </tr>`;
             }).join('');
         }
