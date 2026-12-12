@@ -1553,6 +1553,12 @@
         .kas-main-tabs { display:flex; gap:6px; margin:12px 0; }
         .kas-main-tab { flex:1; padding:9px 10px; font-size:12.5px; font-weight:800; border-radius:10px; background:#e2e8f0; color:#334155; border:none; }
         .kas-main-tab.active { background:var(--primary); color:#fff; }
+        /* Menu Kas: 2 kolom (kiri = Kas Pemain, kanan = Rekap & Pengeluaran) */
+        #view-kas { max-width: none; width: 100%; }
+        .kas-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; margin-top:12px; }
+        .kas-col { min-width:0; }
+        .kas-col-title { font-size:14px; font-weight:800; color:var(--primary); margin:0 2px 10px; padding-bottom:8px; border-bottom:2px solid #e2e8f0; }
+        @media (max-width: 899px) { .kas-grid { grid-template-columns:minmax(0,1fr); } }
         .rekap-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px; }
         .rekap-box { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:10px 12px; }
         .rekap-box .lbl { font-size:11px; font-weight:700; color:#64748b; }
@@ -1999,12 +2005,10 @@
             </div>
         </div>
 
-        <div class="kas-main-tabs">
-            <button type="button" class="kas-main-tab active" id="kas-main-tab-pemain" onclick="setKasTab('pemain')">👥 Kas Pemain</button>
-            <button type="button" class="kas-main-tab" id="kas-main-tab-rekap" onclick="setKasTab('rekap')">📊 Rekap & Pengeluaran</button>
-        </div>
-
-        <div id="kas-panel-pemain">
+        <div class="kas-grid">
+        <!-- KOLOM KIRI: KAS PEMAIN -->
+        <div id="kas-panel-pemain" class="kas-col">
+        <div class="kas-col-title">👥 Kas Pemain</div>
         <!-- 2. MODERN 4-METRIC STAT CARDS -->
         <div class="kas-stats-grid">
             <div class="kas-stat-card tunai">
@@ -2072,7 +2076,9 @@
         </ul>
         </div><!-- /kas-panel-pemain -->
 
-        <div id="kas-panel-rekap" style="display:none;">
+        <!-- KOLOM KANAN: REKAP & PENGELUARAN -->
+        <div id="kas-panel-rekap" class="kas-col">
+            <div class="kas-col-title">📊 Rekap &amp; Pengeluaran</div>
             <div class="card" style="padding:12px 14px; margin-bottom:12px;">
                 <div style="display:flex; gap:6px; margin-bottom:10px;">
                     <button type="button" id="kas-rekap-btn-mingguan" onclick="setKasRekapPeriode('mingguan')" style="flex:1; padding:8px; font-size:12px;">📅 Mingguan</button>
@@ -2151,6 +2157,7 @@
             </div>
             <div style="font-size:11px; color:#64748b; line-height:1.4; margin:0 2px 12px;">Saldo = saldo awal + semua pemasukan − semua pengeluaran. Saldo awal diisi sekali saja, yaitu uang kas yang sudah ada sebelum aplikasi ini dipakai.</div>
         </div><!-- /kas-panel-rekap -->
+        </div><!-- /kas-grid -->
     </div>
 
     <div id="view-database" class="view-section">
@@ -2868,7 +2875,7 @@
         } else if (viewId === 'view-statistik') {
             renderStatistik();
         } else if (viewId === 'view-kas') {
-            renderKasRekap();
+            setKasTab();
         } else if (viewId === 'view-database') {
             renderDatabasePemain();
             renderGradingSettings();
@@ -5600,21 +5607,12 @@
         return { rentang: r, sesiPeriode, outPeriode, totalIn, totalOut, saldo: (Number(kasSaldoAwal) || 0) + allIn - allOut };
     }
 
-    function setKasTab(tab) {
-        const rekap = tab === 'rekap';
-        const pPemain = document.getElementById('kas-panel-pemain');
-        const pRekap = document.getElementById('kas-panel-rekap');
-        if (pPemain) pPemain.style.display = rekap ? 'none' : '';
-        if (pRekap) pRekap.style.display = rekap ? '' : 'none';
-        const tPemain = document.getElementById('kas-main-tab-pemain');
-        const tRekap = document.getElementById('kas-main-tab-rekap');
-        if (tPemain) tPemain.classList.toggle('active', !rekap);
-        if (tRekap) tRekap.classList.toggle('active', rekap);
-        if (rekap) {
-            const tgl = document.getElementById('kas-out-tanggal');
-            if (tgl && !tgl.value) tgl.value = kasFormatISO(new Date());
-            renderKasRekap();
-        }
+    // Menu Kas tampil 2 kolom (Kas Pemain | Rekap & Pengeluaran), jadi tidak ada lagi pergantian tab.
+    // Fungsi ini hanya menyiapkan tanggal default form pengeluaran dan menggambar ulang rekap.
+    function setKasTab() {
+        const tgl = document.getElementById('kas-out-tanggal');
+        if (tgl && !tgl.value) tgl.value = kasFormatISO(new Date());
+        renderKasRekap();
     }
 
     function setKasRekapPeriode(periode) {
