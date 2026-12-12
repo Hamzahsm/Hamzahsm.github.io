@@ -4276,6 +4276,510 @@
     }
 
     // ============================================================
+    // LIVE KLASEMEN MABAR (kolom 1 menu Mabar): dihitung dari pertandingan HARI INI (WIB)
+    // Poin: menang 2, seri 1, kalah 0. Urutan: Poin -> Selisih Poin (SP) -> Menang (M) -> Nama.
+    // ============================================================
+    function kunciHariWIB(date) {
+        const t = waktuWIB(date);
+        return t.tahun * 10000 + t.bulan * 100 + t.tanggal;
+    }
+
+    function formatMenitDetik(menitDesimal) {
+        if (!(menitDesimal > 0)) return '-';
+        const total = Math.round(menitDesimal * 60);
+        return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+    }
+
+    function hitungKlasemenHariIni() {
+        const hariIni = kunciHariWIB(new Date());
+        const matches = [];
+        (matchesHistory || []).forEach(m => {
+            const d = tanggalPertandingan(m);
+            if (!d || kunciHariWIB(d) !== hariIni) return;
+            matches.push({ m, d });
+        });
+        matches.sort((x, y) => x.d - y.d); // lama -> baru, supaya "5 Laga" berurutan kronologis
+
+        const stats = {};
+        const buat = (name) => stats[name] || (stats[name] = { name, played: 0, wins: 0, draws: 0, losses: 0, pf: 0, pa: 0, poin: 0, durTotal: 0, durN: 0, form: [] });
+        let kokTotal = 0, durTotalAll = 0, durNAll = 0;
+
+        matches.forEach(({ m }) => {
+            const a = Number(m.scoreA) || 0;
+            const b = Number(m.scoreB) || 0;
+            const t = timMatch(m);
+            const dm = parseInt((String(m.duration || '').match(/\d+/) || [])[0], 10);
+            if (dm > 0) { durTotalAll += dm; durNAll++; } // match 0 menit (timer tidak jalan) tidak dihitung
+            kokTotal += Number(m.kok) || 0;
+
+            [...new Set([...t.playersA, ...t.playersB].filter(Boolean))].forEach(name => {
+                const row = buat(name);
+                const onA = t.playersA.includes(name);
+                const saya = onA ? a : b;
+                const lawan = onA ? b : a;
+                row.played++;
+                row.pf += saya;
+                row.pa += lawan;
+                if (dm > 0) { row.durTotal += dm; row.durN++; }
+                let h;
+                if (saya === lawan) { row.draws++; row.poin += 1; h = 'S'; }
+                else if (saya > lawan) { row.wins++; row.poin += 2; h = 'M'; }
+                else { row.losses++; h = 'K'; }
+                row.form.push({ h, skor: saya + '-' + lawan, lap: m.court });
+            });
+        });
+
+        // Pemain yang sudah absen datang tetap tampil (MP 0) walau belum main
+        Object.keys(playersData || {}).forEach(name => {
+            const p = playersData[name];
+            if (p && p.inMabar !== false && p.checkInTime) buat(name);
+        });
+
+        const rows = Object.values(stats);
+        rows.forEach(r => {
+            const p = playersData[r.name];
+            r.hadir = (p && p.checkInTime) || '';
+            r.pulang = (p && p.checkOutTime) || '';
+            r.score = p ? Number(p.score) : NaN;
+        });
+        rows.sort((x, y) =>
+            ((y.played > 0) - (x.played > 0)) ||           // yang sudah main selalu di atas yang belum
+            (y.poin - x.poin) ||
+            ((y.pf - y.pa) - (x.pf - x.pa)) ||
+            (y.wins - x.wins) ||
+            x.name.localeCompare(y.name, 'id'));
+
+        return {
+            rows,
+            matchCount: matches.length,
+            kokTotal,
+            rataMenit: durNAll > 0 ? durTotalAll / durNAll : 0
+        };
+    }
+
+    function perbaruiPillLive() {
+        const el = document.getElementById('mb-live');
+        if (!el) return;
+        let state = '', teks = 'Online';
+        let tertunda = false;
+        try { tertunda = localStorage.getItem('mabar_pending_sync') === '1'; } catch (e) {}
+        if (!navigator.onLine) { state = 'offline'; teks = 'Offline'; }
+        else if (tertunda || !window.firebaseBackendReady) { state = 'pending'; teks = 'Menyinkronkan'; }
+        const kelas = 'mb-live' + (state ? ' ' + state : '');
+        if (el.className !== kelas) el.className = kelas;
+        const t = el.querySelector('.txt');
+        if (t && t.textContent !== teks) t.textContent = teks;
+    }
+    (function () {
+        const asli = window.updateSyncBanner;
+        window.updateSyncBanner = function () {
+            if (typeof asli === 'function') asli.apply(this, arguments);
+            perbaruiPillLive();
+        };
+        window.addEventListener('online', perbaruiPillLive);
+        window.addEventListener('offline', perbaruiPillLive);
+        setInterval(perbaruiPillLive, 5000);
+    })();
+
+    function renderKlasemenLive() {
+        const body = document.getElementById('kls-body');
+        if (!body) return;
+        const { rows, matchCount, kokTotal, rataMenit } = hitungKlasemenHariIni();
+        const esc = escapeHTMLKlasemen;
+        const setText = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; };
+
+        // --- Bar statistik atas ---
+        const menunggu = (typeof hitungDaftarAntrean === 'function') ? hitungDaftarAntrean().length : 0;
+        setText('mb-stat-pemain', rows.length + ' (' + menunggu + ')');
+        setText('mb-stat-match', String(matchCount));
+        setText('mb-stat-rata', formatMenitDetik(rataMenit));
+        setText('mb-stat-kok', String(kokTotal));
+        setText('kls-count', rows.length + ' Pemain');
+        perbaruiPillLive();
+
+        const ranked = rows.filter(r => r.played > 0);
+        const adaSeri = rows.some(r => r.draws > 0);
+        const selisih = r => r.pf - r.pa;
+        const selisihTeksLive = r => { const d = selisih(r); return d > 0 ? '+' + d : String(d); };
+
+        // --- Podium 3 teratas ---
+        const podium = document.getElementById('kls-podium');
+        if (podium) {
+            let html = '';
+            if (ranked.length) {
+                for (let i = 0; i < 3; i++) {
+                    const r = ranked[i];
+                    if (!r) {
+                        html += `<div class="kls-pod p${i + 1} kosong"><div class="kls-pod-rank">${i + 1}</div><div class="kls-pod-body"><div class="kls-pod-lbl">Peringkat ${i + 1}</div><div class="kls-pod-name">-</div></div></div>`;
+                        continue;
+                    }
+                    html += `<div class="kls-pod p${i + 1}">
+                        <div class="kls-pod-rank">${i + 1}</div>
+                        <div class="kls-pod-body"><div class="kls-pod-lbl">🏅 Peringkat ${i + 1}</div><div class="kls-pod-name">${esc(r.name)}</div></div>
+                        <div class="kls-pod-pts"><b>${r.poin} <small>Poin</small></b><span>SP ${selisihTeksLive(r)} · ${r.wins}M/${r.played}</span></div>
+                    </div>`;
+                }
+            }
+            if (podium.dataset.lastHtml !== html) {
+                podium.dataset.lastHtml = html;
+                podium.innerHTML = html;
+                podium.style.display = html ? 'grid' : 'none';
+            }
+        }
+
+        // --- Header tabel (kolom S hanya muncul bila ada hasil seri) ---
+        const thead = document.getElementById('kls-thead');
+        const kolom = 10;
+        if (thead) {
+            const th = `<tr>
+                <th>#</th><th class="l">Pemain</th><th title="Jam absen datang">Hadir</th>
+                <th title="Match Played (jumlah main)">MP</th><th title="5 pertandingan terakhir: M = Menang, S = Seri, K = Kalah">5 Laga</th>
+                <th title="Poin Masuk (total poin yang dicetak)">PM</th><th title="Poin Kebobolan (total poin lawan)">PK</th><th title="Selisih Poin (PM - PK)">SP</th>
+                <th class="poin" title="Poin klasemen: menang 2, seri 1, kalah 0">Poin</th><th title="Rata-rata durasi per match (menit:detik)">Rata2</th></tr>`;
+            if (thead.dataset.lastHtml !== th) { thead.dataset.lastHtml = th; thead.innerHTML = th; }
+        }
+
+        // --- Isi tabel ---
+        let html;
+        if (!rows.length) {
+            html = `<tr><td colspan="${kolom}" class="kls-kosong">Belum ada pemain hadir atau pertandingan hari ini.</td></tr>`;
+        } else {
+            let urut = 0;
+            html = rows.map(r => {
+                const sudahMain = r.played > 0;
+                if (sudahMain) urut++;
+                const rkKelas = sudahMain && urut <= 3 ? ' r' + urut : '';
+                const barisKelas = sudahMain ? (urut <= 3 ? 'top' + urut : '') : 'belum';
+                const sp = selisih(r);
+                const spKelas = sp > 0 ? 'kl-plus' : (sp < 0 ? 'kl-min' : '');
+                const spTeks = sudahMain ? selisihTeksLive(r) : '-';
+                const grd = Number.isFinite(r.score) ? `<div class="kl-grd">Grd ${r.score.toFixed(1)}</div>` : '';
+                const jamHadir = String(r.hadir).replace('.', ':');
+                const hadirCell = r.hadir
+                    ? `<span class="kls-hadir" title="Absen datang">HADIR ${esc(jamHadir)}</span>${r.pulang ? `<div class="kls-pulang">Pulang ${esc(String(r.pulang).replace('.', ':'))}</div>` : ''}`
+                    : '<span style="color:#cbd5e1;">-</span>';
+                const form = r.form.slice(-5).map(f => `<span class="f-${f.h}" title="Lap ${esc(f.lap ?? '-')} · ${esc(f.skor)}">${f.h}</span>`).join('');
+                return `<tr class="${barisKelas}">
+                    <td><span class="kl-rk${rkKelas}">${sudahMain ? urut : '–'}</span></td>
+                    <td class="l"><div class="kl-nama">${esc(r.name)}</div>${grd}</td>
+                    <td>${hadirCell}</td>
+                    <td>${r.played}</td>
+                    <td>${form ? `<span class="kls-form">${form}</span>` : '<span style="color:#cbd5e1;">-</span>'}</td>
+                    <td>${sudahMain ? r.pf : '-'}</td>
+                    <td>${sudahMain ? r.pa : '-'}</td>
+                    <td class="${spKelas}">${spTeks}</td>
+                    <td class="poin">${sudahMain ? r.poin : '-'}</td>
+                    <td>${r.durN > 0 ? formatMenitDetik(r.durTotal / r.durN) : '-'}</td>
+                </tr>`;
+            }).join('');
+        }
+        if (body.dataset.lastHtml !== html) {
+            body.dataset.lastHtml = html;
+            body.innerHTML = html;
+        }
+    }
+
+    // ============================================================
+    // STATISTIK PEMAIN (dihitung dari matchesHistory)
+    // ============================================================
+    function timMatch(match) {
+        const playersA = Array.isArray(match.playersA) ? match.playersA : String(match.teamA || '').split(' / ').map(x => x.trim()).filter(Boolean);
+        const playersB = Array.isArray(match.playersB) ? match.playersB : String(match.teamB || '').split(' / ').map(x => x.trim()).filter(Boolean);
+        return { playersA, playersB };
+    }
+
+    function daftarNamaStatistik() {
+        const names = new Set(Object.keys(playersData || {}));
+        (matchesHistory || []).forEach(m => {
+            const t = timMatch(m);
+            [...t.playersA, ...t.playersB].forEach(n => { if (n) names.add(n); });
+        });
+        return [...names].sort((a, b) => a.localeCompare(b, 'id'));
+    }
+
+    // Kumpulkan seluruh match milik satu pemain, urut dari terlama ke terbaru
+    function kumpulkanMatchPemain(name) {
+        const list = [];
+        (matchesHistory || []).slice().reverse().forEach(m => {
+            const t = timMatch(m);
+            const onA = t.playersA.includes(name);
+            const onB = t.playersB.includes(name);
+            if (!onA && !onB) return;
+            const tim = onA ? t.playersA : t.playersB;
+            const lawan = onA ? t.playersB : t.playersA;
+            const skorSaya = Number(onA ? m.scoreA : m.scoreB) || 0;
+            const skorLawan = Number(onA ? m.scoreB : m.scoreA) || 0;
+            list.push({
+                tanggal: tanggalPertandingan(m),
+                partner: tim.filter(n => n !== name),
+                lawan,
+                skorSaya,
+                skorLawan,
+                hasil: skorSaya === skorLawan ? 'D' : (skorSaya > skorLawan ? 'W' : 'L')
+            });
+        });
+        return list;
+    }
+
+    let statistikPemainDipilih = '';
+    let statistikCariPemain = '';
+    let statistikCariPasangan = '';
+
+    function pilihStatistikPemain(nama) {
+        statistikPemainDipilih = nama || '';
+        renderStatistik();
+        const det = document.getElementById('statistik-detail');
+        if (det && det.scrollIntoView) det.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Detail satu pemain: ringkasan, partner terbaik, riwayat poin (dipakai di bawah 2 tabel)
+    function statistikDetailHtml(name) {
+        const matches = kumpulkanMatchPemain(name);
+        if (!matches.length) {
+            return '<div class="card"><p style="text-align:center;color:#64748b;margin:8px 0;">' + escapeHTMLKlasemen(name) + ' belum memiliki riwayat pertandingan.</p></div>';
+        }
+
+        const wins = matches.filter(m => m.hasil === 'W').length;
+        const losses = matches.filter(m => m.hasil === 'L').length;
+        const draws = matches.filter(m => m.hasil === 'D').length;
+        const poinKlasemen = wins * 2 + draws; // menang 2, seri 1, kalah 0
+        const winRate = matches.length ? Math.round(((wins + draws * 0.5) / matches.length) * 1000) / 10 : 0; // menang 100%, seri 50%, kalah 0%
+        const poinCetak = matches.reduce((a, m) => a + m.skorSaya, 0);
+        const poinKebobolan = matches.reduce((a, m) => a + m.skorLawan, 0);
+        const selisih = poinCetak - poinKebobolan;
+        const fmtSelisih = v => v > 0 ? '+' + v : String(v);
+
+        // Partner
+        const pmap = {};
+        matches.forEach(m => {
+            const kunci = m.partner.length ? m.partner.join(' / ') : null;
+            if (!kunci) return;
+            if (!pmap[kunci]) pmap[kunci] = { nama: kunci, main: 0, menang: 0, kalah: 0, seri: 0, diff: 0, poin: 0 };
+            const r = pmap[kunci];
+            r.main++;
+            r.diff += m.skorSaya - m.skorLawan;
+            if (m.hasil === 'W') { r.menang++; r.poin += 2; } else if (m.hasil === 'L') r.kalah++; else { r.seri++; r.poin += 1; }
+        });
+        const partners = Object.values(pmap).map(r => Object.assign(r, { rate: r.main ? (r.menang + r.seri * 0.5) / r.main : 0, poinRate: r.main ? r.poin / r.main : 0 }));
+        const urut = (a, b) => b.poinRate - a.poinRate || b.rate - a.rate || b.menang - a.menang || b.diff - a.diff || b.main - a.main || a.nama.localeCompare(b.nama, 'id');
+        const layak = partners.filter(r => r.main >= 2);
+        const rankPartner = (layak.length ? layak : partners).slice().sort(urut);
+        const tabelPartner = partners.slice().sort(urut);
+        const best = rankPartner[0];
+
+        // Riwayat poin (kumulatif selisih, terlama -> terbaru)
+        let kum = 0;
+        const baris = matches.map((m, i) => {
+            const poinMatch = m.hasil === 'W' ? 2 : (m.hasil === 'D' ? 1 : 0); // menang 2, seri 1, kalah 0
+            kum += poinMatch;
+            return Object.assign({ no: i + 1, kum, poinMatch }, m);
+        });
+
+        // Grafik garis poin klasemen kumulatif
+        const W = 320, H = 90, pad = 8;
+        const nilai = [0, ...baris.map(b => b.kum)];
+        const mn = Math.min(...nilai), mx = Math.max(...nilai);
+        const rentang = (mx - mn) || 1;
+        const titik = nilai.map((v, i) => {
+            const x = pad + (nilai.length === 1 ? 0 : i * (W - pad * 2) / (nilai.length - 1));
+            const y = H - pad - ((v - mn) / rentang) * (H - pad * 2);
+            return x.toFixed(1) + ',' + y.toFixed(1);
+        }).join(' ');
+        const yNol = (H - pad - ((0 - mn) / rentang) * (H - pad * 2)).toFixed(1);
+        const grafik = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px;display:block;" role="img" aria-label="Grafik poin klasemen kumulatif">
+            <line x1="${pad}" y1="${yNol}" x2="${W - pad}" y2="${yNol}" stroke="#cbd5e1" stroke-dasharray="3,3"/>
+            <polyline points="${titik}" fill="none" stroke="#1e3a8a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>`;
+
+        const kartu = (judul, nilaiTeks, warna) => `<div style="flex:1 1 90px;min-width:90px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 8px;text-align:center;">
+            <div style="font-size:11px;color:#64748b;font-weight:700;">${judul}</div>
+            <div style="font-size:18px;font-weight:800;color:${warna || '#0f172a'};margin-top:2px;">${nilaiTeks}</div></div>`;
+
+        const fmtTgl = d => d ? d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '-';
+        const badge = h => h === 'W' ? '<span style="color:#15803d;font-weight:800;">Menang</span>' : (h === 'L' ? '<span style="color:#b91c1c;font-weight:800;">Kalah</span>' : '<span style="color:#64748b;font-weight:800;">Seri</span>');
+
+        let html = '';
+        html += `<div class="card">
+            <div class="card-header-title"><span>Ringkasan ${escapeHTMLKlasemen(name)}</span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${kartu('Win Rate', winRate + '%', '#1e3a8a')}
+                ${kartu('Main', matches.length)}
+                ${kartu('Menang', wins, '#15803d')}
+                ${kartu('Seri', draws, '#b45309')}
+                ${kartu('Kalah', losses, '#b91c1c')}
+                ${kartu('Poin', poinKlasemen, '#1e3a8a')}
+                ${kartu('Selisih Poin', fmtSelisih(selisih), selisih >= 0 ? '#15803d' : '#b91c1c')}
+            </div>
+            <p style="font-size:11px;color:#64748b;margin:10px 0 0;">Win rate = (menang + seri × 0,5) ÷ total main (menang 100%, seri 50%, kalah 0%). Poin klasemen: menang 2, seri 1, kalah 0. Poin dicetak ${poinCetak}, kebobolan ${poinKebobolan}.</p>
+        </div>`;
+
+        html += `<div class="card">
+            <div class="card-header-title"><span>🤝 Partner Terbaik</span></div>`;
+        if (!best) {
+            html += '<p style="color:#64748b;font-size:13px;margin:0;">Belum ada pertandingan ganda untuk pemain ini.</p>';
+        } else {
+            html += `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin-bottom:12px;">
+                <div style="font-size:16px;font-weight:800;color:#14532d;">${escapeHTMLKlasemen(best.nama)}</div>
+                <div style="font-size:12.5px;color:#166534;margin-top:2px;">Win rate ${Math.round(best.rate * 1000) / 10}% • ${best.menang}M ${best.seri}S ${best.kalah}K dari ${best.main} main • ${best.poin} poin • selisih ${fmtSelisih(best.diff)}</div>
+                ${(layak.length ? '' : '<div style="font-size:11px;color:#64748b;margin-top:4px;">Baru satu kali berpasangan, belum cukup data.</div>')}
+            </div>
+            <div style="overflow-x:auto;"><table class="player-table" style="min-width:500px;">
+                <thead><tr><th>Partner</th><th style="text-align:center;">Main</th><th style="text-align:center;">Menang</th><th style="text-align:center;">Seri</th><th style="text-align:center;">Kalah</th><th style="text-align:center;">Poin</th><th style="text-align:center;">Win Rate</th></tr></thead>
+                <tbody>${tabelPartner.map(r => `<tr><td style="font-weight:700;">${escapeHTMLKlasemen(r.nama)}</td><td style="text-align:center;">${r.main}</td><td style="text-align:center;color:#15803d;font-weight:800;">${r.menang}</td><td style="text-align:center;color:#b45309;font-weight:800;">${r.seri}</td><td style="text-align:center;color:#b91c1c;font-weight:800;">${r.kalah}</td><td style="text-align:center;font-weight:800;color:#1e3a8a;">${r.poin}</td><td style="text-align:center;font-weight:700;">${Math.round(r.rate * 1000) / 10}%</td></tr>`).join('')}</tbody>
+            </table></div>
+            <p style="font-size:11px;color:#64748b;margin:10px 0 0;">Partner terbaik dipilih dari yang minimal 2 kali berpasangan, diurutkan berdasarkan rata-rata poin klasemen per main (menang 2, seri 1, kalah 0), win rate, jumlah menang, lalu selisih poin.</p>`;
+        }
+        html += '</div>';
+
+        html += `<div class="card">
+            <div class="card-header-title"><span>📈 Riwayat Poin</span></div>
+            <div style="font-size:11.5px;color:#64748b;margin-bottom:6px;">Poin klasemen kumulatif: ${kum} setelah ${matches.length} pertandingan (menang +2, seri +1, kalah +0)</div>
+            ${grafik}
+            <div style="overflow:auto;max-height:380px;margin-top:10px;"><table class="player-table" style="min-width:400px;">
+                <thead><tr><th>Tgl</th><th>Partner</th><th>Lawan</th><th style="text-align:center;">Skor</th><th style="text-align:center;">Hasil</th></tr></thead>
+                <tbody>${baris.slice().reverse().map(b => `<tr><td>${escapeHTMLKlasemen(fmtTgl(b.tanggal))}</td><td>${escapeHTMLKlasemen(b.partner.join(' / ') || '-')}</td><td>${escapeHTMLKlasemen(b.lawan.join(' / ') || '-')}</td><td style="text-align:center;font-weight:700;">${b.skorSaya} - ${b.skorLawan}</td><td style="text-align:center;">${badge(b.hasil)}</td></tr>`).join('')}</tbody>
+            </table></div>
+        </div>`;
+
+        return html;
+    }
+
+    function renderStatistik() {
+        const isi = document.getElementById('statistik-isi');
+        if (!isi) return;
+
+        const fmtSelisih = v => v > 0 ? '+' + v : String(v);
+        const pembulatan = v => Math.round(v * 1000) / 10;
+
+        // ---- Hitung statistik semua pemain & semua pasangan ganda dari seluruh match ----
+        const pemain = {};
+        const pasangan = {};
+        const tambah = (map, kunci, nama, hasil, skorSaya, skorLawan) => {
+            if (!map[kunci]) map[kunci] = { nama, main: 0, menang: 0, seri: 0, kalah: 0, poin: 0, diff: 0 };
+            const r = map[kunci];
+            r.main++;
+            r.diff += skorSaya - skorLawan;
+            if (hasil === 'W') { r.menang++; r.poin += 2; } else if (hasil === 'D') { r.seri++; r.poin += 1; } else { r.kalah++; }
+        };
+        (matchesHistory || []).forEach(m => {
+            const t = timMatch(m);
+            const sA = Number(m.scoreA) || 0, sB = Number(m.scoreB) || 0;
+            const hasilA = sA === sB ? 'D' : (sA > sB ? 'W' : 'L');
+            const hasilB = sA === sB ? 'D' : (sB > sA ? 'W' : 'L');
+            t.playersA.forEach(n => tambah(pemain, n, n, hasilA, sA, sB));
+            t.playersB.forEach(n => tambah(pemain, n, n, hasilB, sB, sA));
+            [[t.playersA, hasilA, sA, sB], [t.playersB, hasilB, sB, sA]].forEach(([tim, h, ss, sl]) => {
+                if (tim.length !== 2) return; // hanya pertandingan ganda
+                const urutNama = tim.slice().sort((a, b) => a.localeCompare(b, 'id'));
+                tambah(pasangan, urutNama.join(' / '), urutNama.join(' / '), h, ss, sl);
+            });
+        });
+        const hitungRate = r => Object.assign(r, {
+            rate: r.main ? (r.menang + r.seri * 0.5) / r.main : 0,
+            poinRate: r.main ? r.poin / r.main : 0
+        });
+        const daftarPemain = Object.values(pemain).map(hitungRate).sort((a, b) =>
+            b.poin - a.poin || b.rate - a.rate || b.diff - a.diff || b.main - a.main || a.nama.localeCompare(b.nama, 'id'));
+        const urutPasangan = (a, b) => b.poinRate - a.poinRate || b.rate - a.rate || b.menang - a.menang || b.diff - a.diff || b.main - a.main || a.nama.localeCompare(b.nama, 'id');
+        const semuaPasangan = Object.values(pasangan).map(hitungRate);
+        const daftarPasangan = semuaPasangan.filter(r => r.main >= 2).sort(urutPasangan)
+            .concat(semuaPasangan.filter(r => r.main < 2).sort(urutPasangan)); // yang baru 1x main di bawah
+
+        if (!daftarPemain.length) {
+            isi.innerHTML = '<div class="card"><p style="text-align:center;color:#64748b;margin:8px 0;">Belum ada data pertandingan.</p></div>';
+            return;
+        }
+
+        const namaAda = daftarPemain.some(p => p.nama === statistikPemainDipilih);
+        if (!namaAda) statistikPemainDipilih = daftarPemain[0].nama;
+        const th = 'style="text-align:center;"';
+        const sel = (v, w, warna) => `<td style="text-align:center;${w ? 'font-weight:800;' : ''}${warna ? 'color:' + warna + ';' : ''}">${v}</td>`;
+
+        const barisPemain = daftarPemain.map((r, i) => `<tr class="stat-row-pemain${r.nama === statistikPemainDipilih ? ' aktif' : ''}" data-cari="${escapeHTMLKlasemen(r.nama.toLowerCase())}" data-nama="${escapeHTMLKlasemen(r.nama)}" onclick="pilihStatistikPemain(this.dataset.nama)" title="Klik untuk melihat detail">
+                <td class="stat-no">${i + 1}</td>
+                <td style="font-weight:700;">${escapeHTMLKlasemen(r.nama)}</td>
+                ${sel(r.main)}${sel(r.menang, true, '#15803d')}${sel(r.seri, true, '#b45309')}${sel(r.kalah, true, '#b91c1c')}
+                ${sel(r.poin, true, '#1e3a8a')}${sel(pembulatan(r.rate) + '%', true)}
+                ${sel(fmtSelisih(r.diff), true, r.diff >= 0 ? '#15803d' : '#b91c1c')}
+            </tr>`).join('');
+
+        const barisPasangan = daftarPasangan.length ? daftarPasangan.map((r, i) => `<tr data-cari="${escapeHTMLKlasemen(r.nama.toLowerCase())}"${r.main < 2 ? ' style="opacity:.6;"' : ''}>
+                <td class="stat-no">${i === 0 && r.main >= 2 ? '🏆' : i + 1}</td>
+                <td style="font-weight:700;">${escapeHTMLKlasemen(r.nama)}</td>
+                ${sel(r.main)}${sel(r.menang, true, '#15803d')}${sel(r.seri, true, '#b45309')}${sel(r.kalah, true, '#b91c1c')}
+                ${sel(r.poin, true, '#1e3a8a')}${sel(pembulatan(r.rate) + '%', true)}
+                ${sel(fmtSelisih(r.diff), true, r.diff >= 0 ? '#15803d' : '#b91c1c')}
+            </tr>`).join('') : '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:14px;">Belum ada pertandingan ganda.</td></tr>';
+
+        const kotakCari = (jenis, nilai, placeholder) => `<div class="stat-search${nilai ? ' ada-isi' : ''}" id="stat-search-${jenis}">
+                <span class="ico">🔍</span>
+                <input type="text" id="stat-cari-${jenis}" value="${escapeHTMLKlasemen(nilai)}" placeholder="${placeholder}" autocomplete="off" oninput="cariStatistik('${jenis}', this.value)">
+                <button type="button" class="clr" title="Hapus pencarian" onclick="cariStatistik('${jenis}', '', true)">×</button>
+            </div>`;
+        const kepala = (judulKolom) => `<thead><tr><th class="stat-no">#</th><th>${judulKolom}</th><th ${th}>Main</th><th ${th}>M</th><th ${th}>S</th><th ${th}>K</th><th ${th}>Poin</th><th ${th}>Win Rate</th><th ${th}>Selisih</th></tr></thead>`;
+
+        let html = `<div class="stat-grid">
+            <div class="card">
+                <div class="card-header-title stat-head"><span>👤 Statistik Pemain</span>${kotakCari('pemain', statistikCariPemain, 'Cari pemain...')}</div>
+                <div class="stat-scroll"><table class="player-table" style="min-width:460px;">
+                    ${kepala('Pemain')}
+                    <tbody id="stat-tbody-pemain">${barisPemain}</tbody>
+                </table></div>
+                <p style="font-size:11px;color:#64748b;margin:10px 0 0;">Diurutkan dari poin klasemen (menang 2, seri 1, kalah 0). Win rate: menang 100%, seri 50%, kalah 0%. Klik nama pemain untuk melihat detail di bawah.</p>
+            </div>
+            <div class="card">
+                <div class="card-header-title stat-head"><span>🤝 Pasangan Ganda Terbaik</span>${kotakCari('pasangan', statistikCariPasangan, 'Cari pasangan...')}</div>
+                <div class="stat-scroll"><table class="player-table" style="min-width:460px;">
+                    ${kepala('Pasangan')}
+                    <tbody id="stat-tbody-pasangan">${barisPasangan}</tbody>
+                </table></div>
+                <p style="font-size:11px;color:#64748b;margin:10px 0 0;">Dari seluruh pertandingan ganda. Pasangan minimal 2 kali main diurutkan berdasarkan rata-rata poin per main, win rate, jumlah menang, lalu selisih poin; pasangan yang baru main 1 kali ada di bagian bawah.</p>
+            </div>
+        </div>`;
+
+        html += '<div id="statistik-detail">' + statistikDetailHtml(statistikPemainDipilih) + '</div>';
+        isi.innerHTML = html;
+        terapkanCariStatistik('pemain');
+        terapkanCariStatistik('pasangan');
+    }
+
+    // Filter baris tabel statistik (tanpa render ulang, supaya kursor di kolom search tidak hilang).
+    function terapkanCariStatistik(jenis) {
+        const tbody = document.getElementById('stat-tbody-' + jenis);
+        if (!tbody) return;
+        const q = (jenis === 'pemain' ? statistikCariPemain : statistikCariPasangan).trim().toLowerCase();
+        const kata = q.split(/\s+/).filter(Boolean);
+        let tampil = 0;
+        tbody.querySelectorAll('tr[data-cari]').forEach(tr => {
+            const teks = tr.dataset.cari || '';
+            const cocok = kata.every(k => teks.indexOf(k) !== -1);
+            tr.style.display = cocok ? '' : 'none';
+            if (cocok) tampil++;
+        });
+        const lama = tbody.querySelector('.stat-kosong');
+        if (lama) lama.remove();
+        if (kata.length && !tampil) {
+            const tr = document.createElement('tr');
+            tr.className = 'stat-kosong';
+            tr.innerHTML = '<td colspan="9">Tidak ada hasil untuk "' + escapeHTMLKlasemen(q) + '".</td>';
+            tbody.appendChild(tr);
+        }
+        const wrap = document.getElementById('stat-search-' + jenis);
+        if (wrap) wrap.classList.toggle('ada-isi', !!q);
+    }
+
+    function cariStatistik(jenis, nilai, fokus) {
+        if (jenis === 'pemain') statistikCariPemain = nilai || '';
+        else statistikCariPasangan = nilai || '';
+        if (fokus) {
+            const el = document.getElementById('stat-cari-' + jenis);
+            if (el) { el.value = ''; el.focus(); }
+        }
+        terapkanCariStatistik(jenis);
+    }
+
+
+    // ============================================================
     // BAGIKAN KLASEMEN (WhatsApp)
     // ============================================================
     function klasemenSiapBagikan(sisi) {
@@ -4396,7 +4900,7 @@
         const blokW = 200, blokGap = 12;
         const x0 = (W - (blokW * 3 + blokGap * 2)) / 2;
         const yDasar = pTop + podiumH - 14;                   // garis dasar podium
-        const tinggi = [132, 100, 78];                        // juara 1, 2, 3
+        const tinggi = [140, 112, 92];                        // juara 1, 2, 3
         const warna = [['#fbbf24', '#d97706'], ['#cbd5e1', '#94a3b8'], ['#e0a070', '#b45309']];
         const medali = ['🥇', '🥈', '🥉'];
         const slotX = [x0 + blokW + blokGap, x0, x0 + (blokW + blokGap) * 2]; // 1 = tengah, 2 = kiri, 3 = kanan
